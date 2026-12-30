@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import create_engine, text
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./randi.db")
@@ -70,6 +70,17 @@ class EngagementIn(BaseModel):
     scope: str = Field(min_length=3, max_length=4000)
     rules: str = Field(min_length=5, max_length=4000)
     expires_at: str
+
+    @field_validator("expires_at")
+    @classmethod
+    def validate_expiry_timezone(cls, value: str) -> str:
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("expires_at must be a valid ISO-8601 datetime")
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError("expires_at must include a timezone offset")
+        return value
 
 class ApprovalIn(BaseModel):
     owner_confirmation: str = Field(min_length=10, max_length=1000)
