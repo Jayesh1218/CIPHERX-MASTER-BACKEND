@@ -147,14 +147,37 @@ class ApiTests(unittest.TestCase):
             "expires_at": "not-a-date"
         }
         created = client.post("/v1/engagements", json=payload, headers=AUTH)
-        self.assertEqual(created.status_code, 200)
-        response = client.post(
-            f"/v1/engagements/{created.json()['id']}/approve",
-            json={"owner_confirmation": "I AM THE SYSTEM OWNER and authorize this lab"},
-            headers=AUTH
-        )
-        self.assertEqual(response.status_code, 422)
-        self.assertEqual(response.json()["detail"], "Engagement expiry is invalid")
+        self.assertEqual(created.status_code, 422)
+        self.assertIn("valid ISO-8601 datetime", str(created.json()["detail"]))
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_engagement_creation_requires_timezone_offset(self):
+        payload = {
+            "name": "No timezone lab",
+            "owner": "Test owner",
+            "scope": "192.0.2.14/32",
+            "rules": "Read-only validation only",
+            "expires_at": "2030-01-01T00:00:00"
+        }
+        response = client.post("/v1/engagements", json=payload, headers=AUTH)
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("timezone offset", str(response.json()["detail"]))
+
+    def test_report_summary_and_audit_reflect_recorded_events(self):
+        payload = {
+            "name": "Report test lab",
+            "owner": "Test owner",
+            "scope": "192.0.2.15/32",
+            "rules": "Read-only validation only",
+            "expires_at": "2030-01-01T00:00:00+00:00"
+        }
+        created = client.post("/v1/engagements", json=payload, headers=AUTH)
+        self.assertEqual(created.status_code, 200)
+        summary = client.get("/v1/reports/summary", headers=AUTH)
+        self.assertEqual(summary.status_code, 200)
+        self.assertIn("findings_total", summary.json())
+        events = client.get("/v1/audit", headers=AUTH)
+        self.assertEqual(events.status_code, 200)
+        self.assertTrue(any(event["event"] == "engagement.created" for event in events.json()))
