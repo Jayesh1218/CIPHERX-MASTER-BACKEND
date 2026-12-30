@@ -312,3 +312,8 @@ async def master_agent_chat(data: ChatIn, authorization: Optional[str] = Header(
         raise HTTPException(502, "AI provider is unreachable.")
     except (KeyError, IndexError, TypeError):
         raise HTTPException(502, "AI provider returned an unsupported response.")
+
+
+# OMNISHIELD enterprise planning, inventory and governance API.
+from omni import router as omni_router
+app.include_router(omni_router)
