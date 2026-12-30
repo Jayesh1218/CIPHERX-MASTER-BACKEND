@@ -3,13 +3,15 @@ on:
   push:
     branches: [ main, omni-enterprise-master ]
     paths:
-      - 'main.py'\n      - 'omni.py'
+      - 'main.py'
+      - 'omni.py'
       - 'requirements.txt'
       - 'test_main.py'
       - '.github/workflows/backend-test.yml'
   pull_request:
     paths:
       - 'main.py'
+      - 'omni.py'
       - 'requirements.txt'
       - 'test_main.py'
       - '.github/workflows/backend-test.yml'
