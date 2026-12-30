@@ -182,3 +182,51 @@ class ApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_omni_routes_require_auth_and_expose_agent_roster(self):
+        self.assertEqual(client.get("/v1/omni/status").status_code, 401)
+        response = client.get("/v1/omni/agents", headers=AUTH)
+        self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(len(response.json()), 15)
+
+    def test_omni_security_task_requires_approved_engagement_and_registered_asset(self):
+        payload = {
+            "name": "OMNI authorized lab",
+            "owner": "Test owner",
+            "scope": "test asset",
+            "rules": "Read-only security review only",
+            "expires_at": "2030-01-01T00:00:00+00:00"
+        }
+        created = client.post("/v1/engagements", json=payload, headers=AUTH)
+        engagement_id = created.json()["id"]
+        denied = client.post("/v1/omni/tasks", json={
+            "task_type": "security_review", "objective": "Review approved test asset",
+            "engagement_id": engagement_id
+        }, headers=AUTH)
+        self.assertEqual(denied.status_code, 403)
+        approved = client.post(
+            f"/v1/engagements/{engagement_id}/approve",
+            json={"owner_confirmation": "I AM THE SYSTEM OWNER and authorize this lab"},
+            headers=AUTH
+        )
+        self.assertEqual(approved.status_code, 200)
+        asset = client.post("/v1/omni/assets", headers=AUTH, json={
+            "label": "Test host", "asset_type": "server", "identifier": "test asset",
+            "owner": "Test owner", "engagement_id": engagement_id
+        })
+        self.assertEqual(asset.status_code, 200)
+        task = client.post("/v1/omni/tasks", headers=AUTH, json={
+            "task_type": "security_review", "objective": "Review approved test asset",
+            "asset_id": asset.json()["id"], "engagement_id": engagement_id
+        })
+        self.assertEqual(task.status_code, 200)
+        self.assertFalse(task.json()["execution_enabled"])
+        self.assertEqual(task.json()["status"], "queued_review")
+
+    def test_omni_lessons_are_review_only(self):
+        response = client.post("/v1/omni/lessons", headers=AUTH, json={
+            "lesson": "Require explicit asset ownership validation before each security review."
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "pending_review")
