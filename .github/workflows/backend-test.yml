@@ -1,9 +1,9 @@
 name: Backend API Tests
 on:
   push:
-    branches: [ main ]
+    branches: [ main, omni-enterprise-master ]
     paths:
-      - 'main.py'
+      - 'main.py'\n      - 'omni.py'
       - 'requirements.txt'
       - 'test_main.py'
       - '.github/workflows/backend-test.yml'
