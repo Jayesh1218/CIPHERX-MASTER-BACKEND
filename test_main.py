@@ -180,10 +180,6 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(any(event["event"] == "engagement.created" for event in events.json()))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_omni_routes_require_auth_and_expose_agent_roster(self):
         self.assertEqual(client.get("/v1/omni/status").status_code, 401)
         response = client.get("/v1/omni/agents", headers=AUTH)
@@ -230,3 +226,7 @@ if __name__ == "__main__":
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "pending_review")
+
+
+if __name__ == "__main__":
+    unittest.main()
