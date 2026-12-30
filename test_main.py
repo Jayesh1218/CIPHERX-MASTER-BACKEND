@@ -150,9 +150,6 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(created.status_code, 422)
         self.assertIn("valid ISO-8601 datetime", str(created.json()["detail"]))
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_engagement_creation_requires_timezone_offset(self):
         payload = {
             "name": "No timezone lab",
@@ -181,3 +178,7 @@ if __name__ == "__main__":
         events = client.get("/v1/audit", headers=AUTH)
         self.assertEqual(events.status_code, 200)
         self.assertTrue(any(event["event"] == "engagement.created" for event in events.json()))
+
+
+if __name__ == "__main__":
+    unittest.main()
